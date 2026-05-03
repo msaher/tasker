@@ -13,60 +13,93 @@ type Task struct {
 	Line int
 }
 
+type Parser struct {
+	Current int
+	LineNumber int
+	Codeblock bool
+	Src []byte
+}
+
+func (p *Parser) isDone() bool {
+	return p.Current == len(p.Src)
+}
+
+func (p *Parser) peek() byte {
+	return p.Src[p.Current]
+}
+
+func (p *Parser) advance() byte {
+	next := p.Src[p.Current]
+	p.Current++
+	if next == '\n' {
+		p.LineNumber++
+	}
+	return next
+}
+
+func (p *Parser) check(s string) bool {
+	if p.Current + len(s) > len(p.Src) {
+		return false
+	}
+
+	next := string(p.Src[p.Current:p.Current+len(s)])
+	if next == s {
+		return true
+	}
+	return false
+}
+
+func (p *Parser) match(s string) bool {
+	if p.check(s) {
+		p.Current += len(s)
+		return true
+	}
+	return false
+}
+
+func (p *Parser) consumeLine() string {
+	start := p.Current
+	for !p.isDone() && p.peek() != '\n' {
+		p.advance()
+	}
+	line := p.Src[start:p.Current]
+	return string(line)
+}
+
 func Parse(src []byte) []Task {
-	current := 0
-	linenr := 1
-	codeblock := false
+	p := Parser{
+		Current: 0,
+		LineNumber: 1,
+		Codeblock: false,
+		Src: src,
+	}
 	tasks := make([]Task, 0)
 
-	for current != len(src) {
-		c := src[current]
-
-		if c == ' ' || c == '\t' {
-			current++
-			continue
-		}
-		if c == '\n' {
-			linenr++
-			current++
-			continue
-		}
-
-		if c == '`' { // check codeblock mode
-			if current + 2 >= len(src) { // file ends
-				current++
-				continue
-			}
-			if string(src[current:current+3]) == "```" {
-				codeblock = !codeblock
-				current = current + 3
-				continue
-			}
-		}
-
-		if c == '-' && !codeblock {
-			if current + 4 >= len(src) { // file ends
-				current++
-				continue
-			}
-
-			next := string(src[current:current+5])
-			if next == "- [ ]" || next == "- [x]" {
-				// consume line
-				i := current
-				for i < len(src) && src[i] != '\n' {
-					i++
-				}
-				content := src[current:i]
-				tasks = append(tasks, Task {Content: string(content), Line: linenr})
-				current = current + 5
-				continue
+	for !p.isDone() {
+		c := p.peek()
+		switch c {
+		case '\t', ' ', '\n': p.advance()
+		case '`':
+			if p.match("```") {
+				p.Codeblock = !p.Codeblock
 			} else {
-				current++
+				p.advance()
 			}
+
+		case '-':
+			if p.Codeblock {
+				p.advance()
+			} else if p.check("- [ ]") || p.check("- [x]") {
+				content := p.consumeLine()
+				tasks = append(tasks, Task {Content: string(content), Line: p.LineNumber})
+			} else {
+				p.advance()
+			}
+
+		default:
+			p.advance()
 		}
 
-		current++
 	}
 
 	return tasks
