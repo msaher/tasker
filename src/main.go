@@ -132,7 +132,7 @@ func (p *Parser) Parse() []Task {
 			}
 
 		default:
-			p.advance()
+			p.consumeLine()
 		}
 
 	}
@@ -165,7 +165,7 @@ func main() {
 		dir = cwd
 	}
 
-	filepath.WalkDir("/home/saher/notes/home/", func(p string, d fs.DirEntry, err error) error {
+	filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		// abort if you can't read
 		if err != nil {
 			return err

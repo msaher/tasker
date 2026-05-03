@@ -18,6 +18,8 @@ func TestParse(t *testing.T) {
 %s
 
 	- [ ] wow a task
+
+	asdfasdf asdfasdf - [ ] asdfasdf
 	`
 
 	src = fmt.Sprintf(src, "```", "```")
