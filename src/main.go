@@ -1,6 +1,12 @@
 package main
 
 import (
+	"path/filepath"
+	"io/fs"
+	"fmt"
+	"os"
+	"strings"
+	"flag"
 )
 
 type TaskStatus int
@@ -23,6 +29,7 @@ type Parser struct {
 	LineNumber int
 	Codeblock bool
 	Src []byte
+	Filename string
 }
 
 func (p *Parser) isDone() bool {
@@ -72,13 +79,17 @@ func (p *Parser) consumeLine() string {
 	return string(line)
 }
 
-func Parse(src []byte) []Task {
-	p := Parser{
+func NewParser(filename string, src []byte) *Parser {
+	return &Parser {
 		Current: 0,
 		LineNumber: 1,
 		Codeblock: false,
 		Src: src,
+		Filename: filename,
 	}
+}
+
+func (p *Parser) Parse() []Task {
 	tasks := make([]Task, 0)
 
 	for !p.isDone() {
@@ -109,7 +120,12 @@ func Parse(src []byte) []Task {
 
 			if status != TaskStatusErr {
 				content := p.consumeLine()
-				tsk := Task {Content: string(content), Line: p.LineNumber, Status: status}
+				tsk := Task {
+					Content: string(content),
+					Line: p.LineNumber,
+					Status: status,
+					Filename: p.Filename,
+				}
 				tasks = append(tasks, tsk)
 			} else {
 				p.advance()
@@ -124,5 +140,59 @@ func Parse(src []byte) []Task {
 	return tasks
 }
 
+func Parse(src []byte) []Task {
+	p := Parser{
+		Current: 0,
+		LineNumber: 1,
+		Codeblock: false,
+		Src: src,
+	}
+	return p.Parse()
+}
+
 func main() {
+	// config
+	var dir string
+
+	flag.StringVar(&dir, "dir", "", "search directory")
+	flag.Parse()
+
+	if dir == "" {
+		cwd, err := os.Getwd()
+		if err != nil {
+			panic(err)
+		}
+		dir = cwd
+	}
+
+	filepath.WalkDir("/home/saher/notes/home/", func(p string, d fs.DirEntry, err error) error {
+		// abort if you can't read
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+
+		if !strings.HasSuffix(p, ".md") {
+			return nil
+		}
+
+		src, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+
+		parser := NewParser(p, src)
+		tasks := parser.Parse()
+		for _, tsk := range tasks {
+			pth, err := filepath.Rel(dir, tsk.Filename)
+			if err != nil {
+				return err
+			}
+			fmt.Printf("%s:%d: %s\n", pth, tsk.Line, tsk.Content)
+		}
+
+		return nil
+	})
 }
