@@ -1,16 +1,21 @@
 package main
 
 import (
-	"fmt"
-	"regexp"
-	"bufio"
-	"os"
+)
+
+type TaskStatus int
+
+const (
+	TaskStatusTodo = iota
+	TaskStatusDone
+	TaskStatusErr
 )
 
 type Task struct {
 	Content string
 	Filename string
 	Line int
+	Status TaskStatus
 }
 
 type Parser struct {
@@ -57,6 +62,7 @@ func (p *Parser) match(s string) bool {
 	return false
 }
 
+// doesn't consume the last '\n'
 func (p *Parser) consumeLine() string {
 	start := p.Current
 	for !p.isDone() && p.peek() != '\n' {
@@ -89,9 +95,22 @@ func Parse(src []byte) []Task {
 		case '-':
 			if p.Codeblock {
 				p.advance()
-			} else if p.check("- [ ]") || p.check("- [x]") {
+				continue
+			}
+
+			var status TaskStatus = TaskStatusErr
+			// TODO: check "- [" only then switch on next byte and if whole
+			// thing fails just advance
+			if p.check("- [ ]") {
+				status = TaskStatusTodo
+			} else if p.check("- [x]") {
+				status = TaskStatusDone
+			}
+
+			if status != TaskStatusErr {
 				content := p.consumeLine()
-				tasks = append(tasks, Task {Content: string(content), Line: p.LineNumber})
+				tsk := Task {Content: string(content), Line: p.LineNumber, Status: status}
+				tasks = append(tasks, tsk)
 			} else {
 				p.advance()
 			}
@@ -106,22 +125,4 @@ func Parse(src []byte) []Task {
 }
 
 func main() {
-	// TODO: wont work inside code blocks. dumb
-	reg := regexp.MustCompile(`^\s*- \[`)
-
-	file, err := os.Open("demo.md")
-	if err != nil {
-		panic(err)
-	}
-	defer file.Close()
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := scanner.Text()
-		if reg.MatchString(line) {
-			fmt.Println(line)
-		}
-	}
-	if err := scanner.Err(); err != nil {
-		panic(err)
-	}
 }

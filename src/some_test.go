@@ -11,16 +11,17 @@ func TestParse(t *testing.T) {
 
 	- [ ] Another task #tag1
 
-	- [ ] Meo meow #tag2 due:now
+	- [x] Meo meow #tag2 due:now
 
-	%s
+%s
 	- [ ] not a task
-	%s
+%s
 
 	- [ ] wow a task
 	`
 
 	src = fmt.Sprintf(src, "```", "```")
+	// src, _ := os.ReadFile("../demo.md")
 
 	tasks := Parse([]byte(src))
 	for _, tsk := range tasks {
