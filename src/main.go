@@ -24,10 +24,15 @@ type Task struct {
 	Status TaskStatus
 }
 
+// func ParseTask(s []byte) (*Task, error) {
+// 	i := 0
+// 	for {
+// 	}
+// }
+
 type Parser struct {
 	Current int
 	LineNumber int
-	Codeblock bool
 	Src []byte
 	Filename string
 }
@@ -79,11 +84,35 @@ func (p *Parser) consumeLine() string {
 	return string(line)
 }
 
+func (p *Parser) skipSpace() {
+	for !p.isDone() {
+		c := p.peek()
+		if c == ' ' || c == '\t' || c == '\n' {
+			p.advance()
+		} else {
+			return
+		}
+	}
+}
+
+func (p *Parser) skipCodeblock() {
+	p.consumeLine()
+	for !p.isDone() {
+		if p.peek() == '\n' {
+			p.skipSpace()
+			if p.match("```") {
+				break
+			}
+		} else {
+			p.consumeLine()
+		}
+	}
+}
+
 func NewParser(filename string, src []byte) *Parser {
 	return &Parser {
 		Current: 0,
 		LineNumber: 1,
-		Codeblock: false,
 		Src: src,
 		Filename: filename,
 	}
@@ -98,17 +127,10 @@ func (p *Parser) Parse() []Task {
 		case '\t', ' ', '\n': p.advance()
 		case '`':
 			if p.match("```") {
-				p.Codeblock = !p.Codeblock
-			} else {
-				p.advance()
-			}
-
-		case '-':
-			if p.Codeblock {
-				p.advance()
+				p.skipCodeblock()
 				continue
 			}
-
+		case '-':
 			var status TaskStatus = TaskStatusErr
 			// TODO: check "- [" only then switch on next byte and if whole
 			// thing fails just advance
@@ -144,7 +166,6 @@ func Parse(src []byte) []Task {
 	p := Parser{
 		Current: 0,
 		LineNumber: 1,
-		Codeblock: false,
 		Src: src,
 	}
 	return p.Parse()
