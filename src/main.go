@@ -33,7 +33,6 @@ type Task struct {
 type TaskParser struct {
 	Current int
 	Src string
-	InBrackets bool
 }
 
 func (tp *TaskParser) peek() byte {
