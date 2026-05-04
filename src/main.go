@@ -13,9 +13,9 @@ import (
 type TaskStatus int
 
 const (
-	TaskStatusTodo = iota
+	TaskStatusErr = iota
+	TaskStatusTodo
 	TaskStatusDone
-	TaskStatusErr
 )
 
 type Task struct {
@@ -249,8 +249,8 @@ func NewParser(filename string, src []byte) *Parser {
 	}
 }
 
-func (p *Parser) Parse() []Task {
-	tasks := make([]Task, 0)
+func (p *Parser) Parse() []*Task {
+	tasks := make([]*Task, 0)
 
 	for !p.isDone() {
 		c := p.peek()
@@ -280,7 +280,7 @@ func (p *Parser) Parse() []Task {
 					Filename: p.Filename,
 				}
 				addTaskMetadata(&tsk, content)
-				tasks = append(tasks, tsk)
+				tasks = append(tasks, &tsk)
 			} else {
 				p.advance()
 			}
