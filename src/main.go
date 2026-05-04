@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"flag"
 	"time"
 )
 
@@ -302,18 +301,19 @@ func (p *Parser) Parse() []*Task {
 }
 
 func main() {
-	// config
 	var dir string
-
-	flag.StringVar(&dir, "dir", "", "search directory")
-	flag.Parse()
-
 	if dir == "" {
 		cwd, err := os.Getwd()
 		if err != nil {
 			panic(err)
 		}
 		dir = cwd
+	}
+
+	filter, err := parseQuery(os.Args[1:])
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%s\n", err)
+		os.Exit(1)
 	}
 
 	filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
@@ -336,6 +336,7 @@ func main() {
 
 		parser := NewParser(p, src)
 		tasks := parser.Parse()
+		tasks = filterTasks(filter, tasks)
 		for _, tsk := range tasks {
 			pth, err := filepath.Rel(dir, tsk.Filename)
 			if err != nil {
@@ -346,4 +347,6 @@ func main() {
 
 		return nil
 	})
+
+	fmt.Printf("%#v\n", filter)
 }
