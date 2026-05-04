@@ -61,6 +61,13 @@ func parseQuery(argv []string) (*AndFilter, error) {
 			filter.ExcludeTags = append(filter.ExcludeTags, arg[1:])
 		} else if strings.HasPrefix(arg, "+") {
 			filter.IncludeTags = append(filter.IncludeTags, arg[1:])
+		} else if strings.HasPrefix(arg, "status:") {
+			parts := strings.SplitN(arg, ":", 2)
+			switch parts[1] {
+				case "todo": filter.Status = TaskStatusTodo
+				case "done": filter.Status = TaskStatusDone
+				default: return filter, fmt.Errorf("unknown status: %s", parts[1])
+		}
 		} else {
 			err := parseDateField(arg, filter)
 			if err != nil {
