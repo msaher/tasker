@@ -141,10 +141,7 @@ func addTaskMetadata(t *Task, content string) {
 			if tag != "" {
 				t.Tags = append(t.Tags, tag)
 			}
-		}
-
-		// c == '['
-		if tp.match("due:") {
+		} else if tp.match("due:") { // c == '[' implied
 			due, ok := parseDate(&tp)
 			if ok {
 				t.Due = &due
