@@ -53,11 +53,15 @@ func parseDateField(arg string, filter *AndFilter) error {
 	return nil
 }
 
-func parseQuery(argv []string) (*AndFilter, error) {
-	filter := &AndFilter{}
+func parseQuery(argv []string) ([]*AndFilter, error) {
+	filters := []*AndFilter{&AndFilter{}}
+	filter := filters[0]
 	for _, arg := range argv {
-		// tags
-		if strings.HasPrefix(arg, "-") {
+		if arg == "or" {
+			// create a new filter and set it as the current one
+			filter = &AndFilter{}
+			filters = append(filters, filter)
+		} else if strings.HasPrefix(arg, "-") { // tags
 			filter.ExcludeTags = append(filter.ExcludeTags, arg[1:])
 		} else if strings.HasPrefix(arg, "+") {
 			filter.IncludeTags = append(filter.IncludeTags, arg[1:])
@@ -66,15 +70,15 @@ func parseQuery(argv []string) (*AndFilter, error) {
 			switch parts[1] {
 				case "todo": filter.Status = TaskStatusTodo
 				case "done": filter.Status = TaskStatusDone
-				default: return filter, fmt.Errorf("unknown status: %s", parts[1])
-		}
+				default: return filters, fmt.Errorf("unknown status: %s", parts[1])
+			}
 		} else {
 			err := parseDateField(arg, filter)
 			if err != nil {
-				return filter, err
+				return filters, err
 			}
 		}
 	}
 
-	return filter, nil
+	return filters, nil
 }

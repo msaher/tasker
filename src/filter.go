@@ -91,10 +91,14 @@ func filterTasks(cond *AndFilter, tsks []*Task) []*Task {
 	return result
 }
 
-// func filterTasksOr(conds *AndFilter, tsks []*Task) []*Task {
-// 	for _, tsk := range tsks {
-// 		for _, cond := range conds {
-// 			if filterTask(cond, )
-// 		}
-// 	}
-// }
+func filterTasksOr(conds []*AndFilter, tsks []*Task) []*Task {
+	result := make([]*Task, 0, len(tsks))
+	for _, tsk := range tsks {
+		for _, cond := range conds {
+			if checkTask(cond, tsk) {
+				result = append(result, tsk)
+			}
+		}
+	}
+	return result
+}

@@ -310,7 +310,7 @@ func main() {
 		dir = cwd
 	}
 
-	filter, err := parseQuery(os.Args[1:])
+	filters, err := parseQuery(os.Args[1:])
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%s\n", err)
 		os.Exit(1)
@@ -336,7 +336,7 @@ func main() {
 
 		parser := NewParser(p, src)
 		tasks := parser.Parse()
-		tasks = filterTasks(filter, tasks)
+		tasks = filterTasksOr(filters, tasks)
 		for _, tsk := range tasks {
 			pth, err := filepath.Rel(dir, tsk.Filename)
 			if err != nil {
@@ -348,5 +348,5 @@ func main() {
 		return nil
 	})
 
-	fmt.Printf("%#v\n", filter)
+	// fmt.Printf("%#v\n", filter)
 }
