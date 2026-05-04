@@ -5,24 +5,36 @@ import (
 	"slices"
 )
 
+type DateFilter struct {
+	Exact  time.Time
+	Before time.Time
+	End  time.Time
+}
+
 type AndFilter struct {
-	Created *time.Time // TODO: range
-	Due *time.Time // TODO: range
-	Completed *time.Time // TODO: range
+	Created *DateFilter
+	Due *DateFilter
+	Completed *DateFilter
 	Status TaskStatus
 	IncludeTags []string
 	ExcludeTags []string
 }
 
-func checkDate(cond *time.Time, tskDate time.Time) bool {
-	if cond == nil {
+func checkDate(cond *DateFilter, tskDate time.Time) bool {
+	if cond == nil { // nothing specified; pass
 		return true
-	} else if tskDate.IsZero() {
+	} else if tskDate.IsZero() { // task has no date
 		return false
-	} else if (* cond).Equal(tskDate) { // TODO: support ranges
-		return true
+	}
+
+	if !cond.Exact.IsZero() {
+		return cond.Exact.Equal(tskDate)
 	} else {
-		return false
+		// if not specified pass; true
+		// if specified make inclusive check
+		before := cond.End.IsZero() || tskDate.Before(cond.End) || tskDate.Equal(cond.End)
+		after := cond.Before.IsZero() || tskDate.After(cond.Before) || tskDate.Equal(cond.Before)
+		return before && after
 	}
 }
 
