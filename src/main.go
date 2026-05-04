@@ -286,6 +286,8 @@ func (p *Parser) Parse() []Task {
 			}
 
 		default:
+			// smarter than just p.advance() because we know already
+			// the entire line is useless so lets skip
 			p.consumeLine()
 		}
 
