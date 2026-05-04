@@ -62,26 +62,39 @@ func checkTags(cond *AndFilter, tsk *Task) bool {
 	return true
 }
 
+func checkTask(cond *AndFilter, tsk *Task) bool {
+	if !checkStatus(cond, tsk) {
+		return false
+	}
+	if !checkDate(cond.Created, tsk.Created) {
+		return false
+	}
+	if !checkDate(cond.Due, tsk.Due) {
+		return false
+	}
+	if tsk.Status == TaskStatusDone && !checkDate(cond.Completed, tsk.Completed) {
+		return false
+	}
+	if !checkTags(cond, tsk) {
+		return false
+	}
+	return true
+}
+
 func filterTasks(cond *AndFilter, tsks []*Task) []*Task {
 	result := make([]*Task, 0, len(tsks))
 	for _, tsk := range tsks {
-		if !checkStatus(cond, tsk) {
-			continue
+		if checkTask(cond, tsk) {
+			result = append(result, tsk)
 		}
-		if !checkDate(cond.Created, tsk.Created) {
-			continue
-		}
-		if !checkDate(cond.Due, tsk.Due) {
-			continue
-		}
-		if tsk.Status == TaskStatusDone && !checkDate(cond.Completed, tsk.Completed) {
-			continue
-		}
-		if !checkTags(cond, tsk) {
-			continue
-		}
-
-		result = append(result, tsk)
 	}
 	return result
 }
+
+// func filterTasksOr(conds *AndFilter, tsks []*Task) []*Task {
+// 	for _, tsk := range tsks {
+// 		for _, cond := range conds {
+// 			if filterTask(cond, )
+// 		}
+// 	}
+// }
