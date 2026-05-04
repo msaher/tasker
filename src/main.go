@@ -265,6 +265,7 @@ func (p *Parser) Parse() []*Task {
 				p.skipCodeblock()
 				continue
 			}
+			p.advance()
 		case '-':
 			// TODO: check "- [" only then switch on next byte and if whole
 			// thing fails just advance
