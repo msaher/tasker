@@ -122,7 +122,7 @@ func parseDate(tp *TaskParser) (time.Time, bool) {
 
 func parseWord(tp *TaskParser) string {
 	s := make([]byte, 0)
-	for !tp.isDone() && (tp.peek() != ' ' || tp.peek() != '\t') {
+	for !tp.isDone() && (tp.peek() != ' ' && tp.peek() != '\t') {
 		s = append(s, tp.advance())
 	}
 	return string(s)
@@ -131,12 +131,20 @@ func parseWord(tp *TaskParser) string {
 func addTaskMetadata(t *Task, content string) {
 
 	tp := TaskParser{Src: content}
-	for !tp.isDone() && !tp.check("+") {
-		if !tp.match("[") {
-			tp.advance()
+	for !tp.isDone() {
+		c := tp.advance()
+		if c != '[' && c != '+' {
 			continue
 		}
 
+		if c == '+' {
+			tag := parseWord(&tp)
+			if tag != "" {
+				t.tags = append(t.tags, tag)
+			}
+		}
+
+		// c == '['
 		if tp.match("due:") {
 			due, ok := parseDate(&tp)
 			if ok {
@@ -155,18 +163,6 @@ func addTaskMetadata(t *Task, content string) {
 		}
 	}
 
-	// tags
-	for !tp.isDone() {
-		if !tp.match("+") {
-			tp.advance()
-			continue
-		}
-
-		tag := parseWord(&tp)
-		if tag != "" {
-			t.tags = append(t.tags, tag)
-		}
-	}
 }
 
 type Parser struct {

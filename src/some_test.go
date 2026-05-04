@@ -17,7 +17,7 @@ func TestParse(t *testing.T) {
 	- [ ] not a task
 %s
 
-	- [ ] wow a task [due: 2026-05-03] [created: 2026-03-03] [completed: 2026-03-03]
+	- [ ] wow a task +tttt [due: 2026-05-03] [created: 2026-03-03] [completed: 2026-03-03]
 
 	ads - [ ] also not a task
 	`
