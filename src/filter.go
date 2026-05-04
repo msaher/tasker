@@ -7,8 +7,12 @@ import (
 
 type DateFilter struct {
 	Exact  time.Time
-	Before time.Time
+	Start time.Time
 	End  time.Time
+}
+
+func (df *DateFilter) IsZero() bool {
+	return df.Exact.IsZero() && df.Start.IsZero() && df.End.IsZero()
 }
 
 type AndFilter struct {
@@ -21,7 +25,7 @@ type AndFilter struct {
 }
 
 func checkDate(cond *DateFilter, tskDate time.Time) bool {
-	if cond == nil { // nothing specified; pass
+	if cond == nil || cond.IsZero() { // nothing specified; pass
 		return true
 	} else if tskDate.IsZero() { // task has no date
 		return false
@@ -33,7 +37,7 @@ func checkDate(cond *DateFilter, tskDate time.Time) bool {
 		// if not specified pass; true
 		// if specified make inclusive check
 		before := cond.End.IsZero() || tskDate.Before(cond.End) || tskDate.Equal(cond.End)
-		after := cond.Before.IsZero() || tskDate.After(cond.Before) || tskDate.Equal(cond.Before)
+		after := cond.Start.IsZero() || tskDate.After(cond.Start) || tskDate.Equal(cond.Start)
 		return before && after
 	}
 }
