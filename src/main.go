@@ -296,15 +296,6 @@ func (p *Parser) Parse() []Task {
 	return tasks
 }
 
-func Parse(src []byte) []Task {
-	p := Parser{
-		Current: 0,
-		LineNumber: 1,
-		Src: src,
-	}
-	return p.Parse()
-}
-
 func main() {
 	// config
 	var dir string
