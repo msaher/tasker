@@ -14,33 +14,44 @@ import (
 // field_filter -> field ":" (DATE | "before:" DATE | "after:" DATE)
 // field -> "due" | "created" | "completed"
 
-// type QueryParser struct {
-// 	tokens []string
-// 	current int
-// }
-//
-// func (p *QueryParser) peek() string {
-// 	return p.tokens[p.current]
-// }
-//
-// func (p *QueryParser) advance() string {
-// 	w := p.tokens[p.current]
-// 	p.current++
-// 	return w
-// }
+func parseDateField(arg string, filter *AndFilter) error {
+	parts := strings.SplitN(arg, ":", 3)
+	if len(parts) < 2 {
+		return fmt.Errorf("%s: expected date", parts[0])
+	}
+	var dateFilter *DateFilter
+	switch parts[0] {
+		case "due": dateFilter = &filter.Due
+		case "completed": dateFilter = &filter.Completed
+		case "created": dateFilter = &filter.Created
+	}
 
-// func parseDateField(parts []string) {
-// 	if len(parts) < 2 {
-// 		return nil, fmt.Errorf("%s: expected date", name)
-// 	} else {
-// 		// TODO: support smart dates like +5d or 6pm
-// 		due, err := time.Parse("2006-01-02", parts[1])
-// 		if err != nil {
-// 			return nil, fmt.Errorf("due: invalid date")
-// 		}
-// 		filter.Due = &DateFilter{Exact: due}
-// 	}
-// }
+	if parts[1] == "before" || parts[1] == "after" {
+		if len(parts) != 3 {
+			return fmt.Errorf("%s:%s: expected date", parts[0], parts[1])
+		}
+
+		date, err := time.Parse("2006-01-02", parts[2])
+		if err != nil {
+			return fmt.Errorf("%s:%s: invalid date", parts[0], parts[1])
+		}
+
+		if parts[1] == "before" {
+			dateFilter.End = date
+		} else {
+			dateFilter.Start = date
+		}
+	} else {
+		exact, err := time.Parse("2006-01-02", parts[1])
+		if err != nil {
+			return fmt.Errorf("%s: invalid date", parts[1])
+		}
+
+		dateFilter.Exact = exact
+	}
+
+	return nil
+}
 
 func parseQuery(argv []string) (*AndFilter, error) {
 	filter := &AndFilter{}
@@ -51,54 +62,12 @@ func parseQuery(argv []string) (*AndFilter, error) {
 		} else if strings.HasPrefix(arg, "+") {
 			filter.IncludeTags = append(filter.IncludeTags, arg[1:])
 		} else {
-			// parse dates
-			parts := strings.SplitN(arg, ":", 3)
-			if len(parts) < 2 {
-				return nil, fmt.Errorf("%s: expected date", parts[0])
-			} else {
-				// TODO: support ranges
-				exact, err := time.Parse("2006-01-02", parts[1])
-				if err != nil {
-					return nil, fmt.Errorf("%s: invalid date", parts[1])
-				}
-
-				dateFilter := &DateFilter{Exact: exact}
-				switch parts[0] {
-				case "due": filter.Due = dateFilter
-				case "completed": filter.Completed = dateFilter
-				case "created": filter.Created = dateFilter
-				}
+			err := parseDateField(arg, filter)
+			if err != nil {
+				return filter, err
 			}
 		}
 	}
 
 	return filter, nil
 }
-
-// func (p *QueryParser) field_filter() {
-//
-// }
-//
-// func (p *QueryParser) condition() {
-// }
-//
-// func (p *QueryParser) Parse() {
-//
-// }
-
-//
-// func (p *QueryParser) consumeWord() {
-//
-// }
-//
-// func (p *QueryParser) peek() byte {
-// 	return p.Src[p.Current]
-// }
-//
-// func (p *QueryParser) isDone() bool {
-// 	return p.Current == len(p.Src)
-// }
-//
-// func (p *QueryParser) Parse() {
-//
-// }

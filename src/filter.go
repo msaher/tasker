@@ -16,16 +16,16 @@ func (df *DateFilter) IsZero() bool {
 }
 
 type AndFilter struct {
-	Created *DateFilter
-	Due *DateFilter
-	Completed *DateFilter
+	Created DateFilter
+	Due DateFilter
+	Completed DateFilter
 	Status TaskStatus
 	IncludeTags []string
 	ExcludeTags []string
 }
 
-func checkDate(cond *DateFilter, tskDate time.Time) bool {
-	if cond == nil || cond.IsZero() { // nothing specified; pass
+func checkDate(cond DateFilter, tskDate time.Time) bool {
+	if cond.IsZero() { // nothing specified; pass
 		return true
 	} else if tskDate.IsZero() { // task has no date
 		return false
