@@ -27,7 +27,7 @@ type Task struct {
 	Created time.Time
 	Due time.Time
 	Completed time.Time
-	tags []string
+	Tags []string
 }
 
 type TaskParser struct {
@@ -139,7 +139,7 @@ func addTaskMetadata(t *Task, content string) {
 		if c == '+' {
 			tag := parseWord(&tp)
 			if tag != "" {
-				t.tags = append(t.tags, tag)
+				t.Tags = append(t.Tags, tag)
 			}
 		}
 
