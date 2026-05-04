@@ -14,12 +14,12 @@ type AndFilter struct {
 	ExcludeTags []string
 }
 
-func checkDate(cond *time.Time, tskDate *time.Time) bool {
+func checkDate(cond *time.Time, tskDate time.Time) bool {
 	if cond == nil {
 		return true
-	} else if tskDate == nil {
+	} else if tskDate.IsZero() {
 		return false
-	} else if (* cond).Equal(*tskDate) { // TODO: support ranges
+	} else if (* cond).Equal(tskDate) { // TODO: support ranges
 		return true
 	} else {
 		return false

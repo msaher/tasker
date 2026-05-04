@@ -24,9 +24,9 @@ type Task struct {
 	Line int
 	Status TaskStatus
 
-	Created *time.Time
-	Due *time.Time
-	Completed *time.Time
+	Created time.Time
+	Due time.Time
+	Completed time.Time
 	Tags []string
 }
 
@@ -144,17 +144,17 @@ func addTaskMetadata(t *Task, content string) {
 		} else if tp.match("due:") { // c == '[' implied
 			due, ok := parseDate(&tp)
 			if ok {
-				t.Due = &due
+				t.Due = due
 			}
 		} else if tp.match("created:") {
 			created, ok := parseDate(&tp)
 			if ok {
-				t.Created = &created
+				t.Created = created
 			}
 		} else if t.Status == TaskStatusDone && tp.match("completed:") {
 			completed, ok := parseDate(&tp)
 			if ok {
-				t.Completed = &completed
+				t.Completed = completed
 			}
 		}
 	}
