@@ -130,9 +130,13 @@ func parseWord(tp *TaskParser) string {
 func addTaskMetadata(t *Task, content string) {
 
 	tp := TaskParser{Src: content}
+	prev := byte(0)
 	for !tp.isDone() {
 		c := tp.advance()
-		if c != '[' && c != '+' {
+		isWordBoundary := prev == 0 || prev == ' ' || prev == '\t'
+
+		if !isWordBoundary || (c != '[' && c != '+') {
+			prev = c
 			continue
 		}
 
@@ -157,6 +161,7 @@ func addTaskMetadata(t *Task, content string) {
 				t.Completed = completed
 			}
 		}
+		prev = c
 	}
 
 }
