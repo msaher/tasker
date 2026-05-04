@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"flag"
+	"time"
 )
 
 type TaskStatus int
@@ -22,13 +23,151 @@ type Task struct {
 	Filename string
 	Line int
 	Status TaskStatus
+
+	Created time.Time
+	Due time.Time
+	Completed time.Time
+	tags []string
 }
 
-// func ParseTask(s []byte) (*Task, error) {
-// 	i := 0
-// 	for {
-// 	}
-// }
+type TaskParser struct {
+	Current int
+	Src string
+	InBrackets bool
+}
+
+func (tp *TaskParser) peek() byte {
+	return tp.Src[tp.Current]
+}
+
+func (tp *TaskParser) isDone() bool {
+	return tp.Current == len(tp.Src)
+}
+
+func (tp *TaskParser) check(s string) bool {
+	if tp.Current + len(s) > len(tp.Src) {
+		return false
+	}
+
+	next := string(tp.Src[tp.Current:tp.Current+len(s)])
+	if next == s {
+		return true
+	}
+	return false
+}
+
+func (tp *TaskParser) match(s string) bool {
+	if tp.check(s) {
+		tp.Current += len(s)
+		return true
+	}
+	return false
+}
+
+func (tp *TaskParser) advance() byte {
+	c := tp.Src[tp.Current]
+	tp.Current++
+	return c
+}
+
+func (tp *TaskParser) skipSpace() {
+	for !tp.isDone() && (tp.peek() == ' ' || tp.peek() == '\t'){
+		tp.advance()
+	}
+}
+
+func (tp *TaskParser) CurrentSrc() string {
+	return tp.Src[tp.Current:]
+}
+
+func (tp *TaskParser) consumeDate() (time.Time, error) {
+	var result time.Time
+	var dateStr string
+	length := len("YYYY-MM-DD")
+	if len(tp.CurrentSrc()) < length {
+		return result, fmt.Errorf("expected date; got end of line")
+	}
+
+	dateStr = tp.CurrentSrc()[:length]
+	result, err := time.Parse("2006-01-02", dateStr)
+	ok := err == nil
+	if ok {
+		tp.Current += length
+	}
+	return result, err
+}
+
+func (tp *TaskParser) skipIncluding(b byte) {
+	for !tp.isDone() && tp.peek() != b {
+		tp.advance()
+	}
+	if !tp.isDone() {
+		tp.advance()
+	}
+}
+
+// TODO: support time
+func parseDate(tp *TaskParser) (time.Time, bool) {
+	var res time.Time
+	tp.skipSpace()
+	res, err := tp.consumeDate()
+	ok := err == nil && tp.match("]")
+	if ok {
+		return res, true
+	}
+
+	tp.skipIncluding(']')
+	return res, false
+}
+
+func parseWord(tp *TaskParser) string {
+	s := make([]byte, 0)
+	for !tp.isDone() && (tp.peek() != ' ' || tp.peek() != '\t') {
+		s = append(s, tp.advance())
+	}
+	return string(s)
+}
+
+func addTaskMetadata(t *Task, content string) {
+
+	tp := TaskParser{Src: content}
+	for !tp.isDone() && !tp.check("+") {
+		if !tp.match("[") {
+			tp.advance()
+			continue
+		}
+
+		if tp.match("due:") {
+			due, ok := parseDate(&tp)
+			if ok {
+				t.Due = due
+			}
+		} else if tp.match("created:") {
+			created, ok := parseDate(&tp)
+			if ok {
+				t.Created = created
+			}
+		} else if t.Status == TaskStatusDone && tp.match("completed:") {
+			completed, ok := parseDate(&tp)
+			if ok {
+				t.Completed = completed
+			}
+		}
+	}
+
+	// tags
+	for !tp.isDone() {
+		if !tp.match("+") {
+			tp.advance()
+			continue
+		}
+
+		tag := parseWord(&tp)
+		if tag != "" {
+			t.tags = append(t.tags, tag)
+		}
+	}
+}
 
 type Parser struct {
 	Current int
@@ -131,9 +270,9 @@ func (p *Parser) Parse() []Task {
 				continue
 			}
 		case '-':
-			var status TaskStatus = TaskStatusErr
 			// TODO: check "- [" only then switch on next byte and if whole
 			// thing fails just advance
+			var status TaskStatus = TaskStatusErr
 			if p.check("- [ ]") {
 				status = TaskStatusTodo
 			} else if p.check("- [x]") {
@@ -148,6 +287,7 @@ func (p *Parser) Parse() []Task {
 					Status: status,
 					Filename: p.Filename,
 				}
+				addTaskMetadata(&tsk, content)
 				tasks = append(tasks, tsk)
 			} else {
 				p.advance()
