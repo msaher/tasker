@@ -80,5 +80,18 @@ func parseQuery(argv []string) ([]*AndFilter, error) {
 		}
 	}
 
+	// set sane defaults
+	for _, f := range filters {
+		// default for task status
+		// if Completed is specified and no status default to done
+		if f.Status == TaskStatusErr {
+			if !f.Completed.IsZero() {
+				f.Status = TaskStatusDone
+			} else {
+				f.Status = TaskStatusTodo
+			}
+		}
+	}
+
 	return filters, nil
 }
