@@ -322,9 +322,9 @@ func (cli *Cli) flag(name string) (string, bool) {
 }
 
 func run() (int, error) {
-	bin := os.Args[0]
 	// usage := fmt.Sprintf("usage: %s QUERY", bin)
 
+	bin := os.Args[0]
 	var args []string
 	if len(os.Args) > 1 {
 		args = os.Args[1:]
@@ -332,6 +332,7 @@ func run() (int, error) {
 		args = []string{}
 	}
 
+	// collect cli args
 	cli := Cli{}
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -392,18 +393,35 @@ func run() (int, error) {
 
 	// filter
 	query := cli.Pos
-	filters, err := parseQuery(query)
+	filters, sorting, err := parseQuery(query)
 	if err != nil {
 		return 1, err
 	}
 	tasks = filterTasksOr(filters, tasks)
 
-	// sort by due
-	// sort:due:desc
-	// sort:completed:desc
-	slices.SortFunc(tasks, func(a, b *Task) int {
-		return a.Due.Compare(b.Due)
-	})
+	// sort tasks
+	if sorting.Field == SortFieldInvalid {
+		sorting.Field = SortFieldDue
+	}
+	sortFunc := func(a, b *Task) int {
+		var t1 time.Time
+		var t2 time.Time
+		switch sorting.Field {
+		case SortFieldDue: t1, t2 = a.Due, b.Due
+		case SortFieldCreated: t1, t2 = a.Created, b.Created
+		case SortFieldCompleted: t1, t2 = a.Completed, b.Completed
+		case SortFieldFile: return 0 // no op
+		}
+
+		res := t1.Compare(t2)
+		if sorting.Order == SortDesc {
+			return -res
+		} else {
+			return res
+		}
+	}
+
+	slices.SortFunc(tasks, sortFunc)
 
 	// print tasks
 	// only use a relative directory when a --dir flag is absent
