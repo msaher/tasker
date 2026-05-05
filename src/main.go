@@ -1,10 +1,11 @@
 package main
 
 import (
-	"path/filepath"
-	"io/fs"
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -301,31 +302,80 @@ func (p *Parser) Parse() []*Task {
 	return tasks
 }
 
-func main() {
-	var dir string
-	if dir == "" {
-		cwd, err := os.Getwd()
-		if err != nil {
-			panic(err)
+type Flag struct {
+	Name string
+	Value string
+}
+
+type Cli struct {
+	Pos []string
+	Flags []Flag
+}
+
+func (cli *Cli) flag(name string) (string, bool) {
+	for _, f := range cli.Flags {
+		if f.Name == name {
+			return f.Value, true
 		}
+	}
+	return "", false
+}
+
+func run() (int, error) {
+	bin := os.Args[0]
+	// usage := fmt.Sprintf("usage: %s QUERY", bin)
+
+	var args []string
+	if len(os.Args) > 1 {
+		args = os.Args[1:]
+	} else {
+		args = []string{}
+	}
+
+	cli := Cli{}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if strings.HasPrefix(arg, "--") {
+			switch arg {
+			case "--dir":
+				if i == len(args)-1 {
+					return 1, fmt.Errorf("%s: --dir expects a directory\n", bin)
+				}
+				dir := args[i+1]
+				cli.Flags = append(cli.Flags, Flag{Name: "dir", Value: dir})
+				i++
+			default:
+				return 1, fmt.Errorf("%s: unknown flag: %s\n", bin, arg)
+			}
+		} else {
+			cli.Pos = append(cli.Pos, arg)
+		}
+	}
+
+	cwd, err := os.Getwd()
+	if err != nil {
+		return 1, err
+	}
+
+	// use defaults
+	dir, ok := cli.flag("dir")
+	if !ok {
 		dir = cwd
 	}
 
-	filters, err := parseQuery(os.Args[1:])
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "%s\n", err)
-		os.Exit(1)
-	}
-
-	filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+	tasks := make([]*Task, 0)
+	err = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		// abort if you can't read
 		if err != nil {
 			return err
 		}
+
+		// skip dirs
 		if d.IsDir() {
 			return nil
 		}
 
+		// dont bother with non makrdown files
 		if !strings.HasSuffix(p, ".md") {
 			return nil
 		}
@@ -334,20 +384,54 @@ func main() {
 		if err != nil {
 			return err
 		}
-
-		parser := NewParser(p, src)
-		tasks := parser.Parse()
-		tasks = filterTasksOr(filters, tasks)
-		for _, tsk := range tasks {
-			pth, err := filepath.Rel(dir, tsk.Filename)
-			if err != nil {
-				return err
-			}
-			fmt.Printf("%s:%d: %s\n", pth, tsk.Line, tsk.Content)
-		}
+		tsks := NewParser(p, src).Parse()
+		tasks = append(tasks, tsks...)
 
 		return nil
 	})
 
-	// fmt.Printf("%#v\n", filter)
+	// filter
+	query := cli.Pos
+	filters, err := parseQuery(query)
+	if err != nil {
+		return 1, err
+	}
+	tasks = filterTasksOr(filters, tasks)
+
+	// sort by due
+	// sort:due:desc
+	// sort:completed:desc
+	slices.SortFunc(tasks, func(a, b *Task) int {
+		return a.Due.Compare(b.Due)
+	})
+
+	// print tasks
+	// only use a relative directory when a --dir flag is absent
+	var useAbsolute bool
+	if _, ok = cli.flag("dir"); ok {
+		useAbsolute = true
+	}
+	for _, tsk := range tasks {
+		// pth, err := filepath.Rel(cwd, tsk.Filename)
+		var pth string
+		if useAbsolute {
+			pth = tsk.Filename
+		} else {
+			pth, err = filepath.Rel(cwd, tsk.Filename)
+			if err != nil {
+				return 1, err
+			}
+		}
+		fmt.Printf("%s:%d: %s\n", pth, tsk.Line, tsk.Content)
+	}
+
+	return 0, nil
+}
+
+func main() {
+	code, err := run()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%s\n", err)
+	}
+	os.Exit(code)
 }
