@@ -1,6 +1,6 @@
 .PHONY: build
 build:
-	go build -o bin/tasker ./src
+	go build -o bin/tasker ./cmd/tasker
 
 .PHONY: clean
 clean:
@@ -10,4 +10,4 @@ clean:
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 install: build
-	go build -o $(DESTDIR)$(BINDIR)/tasker ./src
+	go build -o $(DESTDIR)$(BINDIR)/tasker ./cmd/tasker
