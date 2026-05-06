@@ -88,7 +88,7 @@ func (tp *TaskParser) consumeDate() (time.Time, error) {
 	}
 
 	dateStr = tp.CurrentSrc()[:length]
-	result, err := time.Parse("2006-01-02", dateStr)
+	result, err := time.ParseInLocation("2006-01-02", dateStr, time.Local)
 	ok := err == nil
 	if ok {
 		tp.Current += length

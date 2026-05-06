@@ -40,9 +40,8 @@ type SortOption struct {
 }
 
 func timeToday() time.Time {
-	// TODO: dont use UTC use now.Location()
 	now := time.Now()
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
 	return today
 }
 
@@ -110,7 +109,7 @@ func parseDateField(arg string, filter *AndFilter) error {
 			return fmt.Errorf("%s:%s: expected date", parts[0], parts[1])
 		}
 
-		date, err := time.Parse("2006-01-02", parts[2])
+		date, err := time.ParseInLocation("2006-01-02", parts[2], time.Local)
 		if err != nil {
 			return fmt.Errorf("%s:%s: invalid date", parts[0], parts[1])
 		}
@@ -121,7 +120,7 @@ func parseDateField(arg string, filter *AndFilter) error {
 			dateFilter.Start = date
 		}
 	} else {
-		exact, err := time.Parse("2006-01-02", parts[1])
+		exact, err := time.ParseInLocation("2006-01-02", parts[1], time.Local)
 		if err != nil {
 			return fmt.Errorf("%s: invalid date", parts[1])
 		}
