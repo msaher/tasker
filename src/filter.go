@@ -81,15 +81,15 @@ func checkTask(cond *AndFilter, tsk *Task) bool {
 	return true
 }
 
-func filterTasks(cond *AndFilter, tsks []*Task) []*Task {
-	result := make([]*Task, 0, len(tsks))
-	for _, tsk := range tsks {
-		if checkTask(cond, tsk) {
-			result = append(result, tsk)
-		}
-	}
-	return result
-}
+// func filterTasks(cond *AndFilter, tsks []*Task) []*Task {
+// 	result := make([]*Task, 0, len(tsks))
+// 	for _, tsk := range tsks {
+// 		if checkTask(cond, tsk) {
+// 			result = append(result, tsk)
+// 		}
+// 	}
+// 	return result
+// }
 
 func filterTasksOr(conds []*AndFilter, tsks []*Task) []*Task {
 	result := make([]*Task, 0, len(tsks))
