@@ -13,4 +13,12 @@ local function cmd(data)
     vim.cmd.copen()
     vim.keymap.set('n', 'r', function() cmd(data) end, { buffer = 0 })
 end
-vim.api.nvim_create_user_command("Tasker", cmd, { nargs = '*' })
+
+vim.api.nvim_create_user_command(
+    "Tasker",
+    cmd,
+    {
+        nargs = '*',
+        complete = 'dir',
+    }
+)
