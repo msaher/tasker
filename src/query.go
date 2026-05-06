@@ -39,6 +39,13 @@ type SortOption struct {
 	Order SortOrder
 }
 
+func timeToday() time.Time {
+	// TODO: dont use UTC use now.Location()
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	return today
+}
+
 func parseSort(arg string, so *SortOption) error {
 	parts := strings.SplitN(arg, ":", 3)
 	if len(parts) < 2 {
@@ -80,6 +87,24 @@ func parseDateField(arg string, filter *AndFilter) error {
 		return fmt.Errorf("%s: expected date", parts[0])
 	}
 
+	if len(parts) == 2 {
+		today := timeToday()
+		switch parts[1] {
+		case "today":
+			dateFilter.Exact = today
+			return nil
+		case "tomorrow":
+			dateFilter.Exact = today.AddDate(0, 0, 1)
+			return nil
+		case "this-week":
+			day := int(today.Weekday())
+			startOfWeek := today.AddDate(0, 0, -day)
+			dateFilter.Start = startOfWeek
+			dateFilter.End = startOfWeek.AddDate(0, 0, 7)
+			return nil
+		}
+	}
+
 	if parts[1] == "before" || parts[1] == "after" {
 		if len(parts) != 3 {
 			return fmt.Errorf("%s:%s: expected date", parts[0], parts[1])
@@ -109,7 +134,7 @@ func parseDateField(arg string, filter *AndFilter) error {
 
 func parseQuery(argv []string) ([]*AndFilter, *SortOption, error) {
 	sorting := &SortOption{}
-	filters := []*AndFilter{&AndFilter{}}
+	filters := []*AndFilter{{}}
 	filter := filters[0]
 	for _, arg := range argv {
 		if arg == "or" {
@@ -127,6 +152,8 @@ func parseQuery(argv []string) ([]*AndFilter, *SortOption, error) {
 				case "done": filter.Status = TaskStatusDone
 				default: return filters, sorting, fmt.Errorf("unknown status: %s", parts[1])
 			}
+		} else if arg == "overdue" {
+			filter.Due.End = timeToday().AddDate(0, 0, -1)
 		} else if strings.HasPrefix(arg, "sort:") {
 			err := parseSort(arg, sorting)
 			if err != nil {
